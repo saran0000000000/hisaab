@@ -1,71 +1,77 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14532d"><title>Hisaab</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
 <style>
-:root{color-scheme:light;--bg:#f3f6f2;--fg:#15211a;--card:#fff;--mut:#607066;--ac:#14532d;--on:#fff;--neg:#b3401b}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1712;--fg:#e8efe9;--card:#18231c;--mut:#9aab9f;--ac:#6fd598;--on:#08230f;--neg:#ff9a73}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-main{max-width:520px;margin:auto;padding:16px}h1{font-size:30px;margin:8px 0 18px}h2{font-size:18px;margin:26px 0 8px}a{color:inherit;text-decoration:none}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);padding:14px;border-radius:12px;margin-bottom:8px}
+:root{color-scheme:light;--bg:#fff;--fg:#14201a;--mut:#6b7a70;--line:#e3e9e4;--ac:#14532d;--on:#fff;--neg:#b3401b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1411;--fg:#e9efea;--mut:#95a59a;--line:#25302a;--ac:#6fd598;--on:#08230f;--neg:#ff9a73}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:480px;margin:auto;padding:20px}h1{font-size:28px;margin:12px 0 20px}h2{font-size:15px;color:var(--mut);margin:30px 0 0}a{color:inherit;text-decoration:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
 small{display:block;color:var(--mut)}.neg{color:var(--neg)}.pos{color:var(--ac)}
-input,select{width:100%;font:inherit;padding:14px;margin:4px 0 12px;border:1px solid var(--mut);border-radius:10px;background:var(--card);color:var(--fg)}
-.row input{width:130px;margin:0}.row input[type=checkbox]{width:24px;height:24px}
-button,.btn{display:block;width:100%;text-align:center;font:inherit;font-weight:700;padding:15px;border:0;border-radius:12px;background:var(--ac);color:var(--on);margin:8px 0;cursor:pointer}
-.small{width:auto;padding:8px 14px;margin:0}.link{background:none;color:var(--ac)}
-</style></head><body><main id="m"></main><script>
-let S={me:'You',cur:'₹',g:[],log:[]},saved=true;
-try{const x=localStorage.getItem('hisaab');if(x)S=JSON.parse(x)}catch(e){saved=false}
+input,select{width:100%;font:inherit;padding:12px 0;margin:0 0 14px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);color:var(--fg)}
+.row input{width:110px;margin:0;padding:0}.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
+button,.btn{display:block;width:100%;text-align:center;font:inherit;font-weight:600;padding:14px;border:0;border-radius:999px;background:var(--ac);color:var(--on);margin:18px 0 0;cursor:pointer}
+.small{width:auto;margin:0;padding:6px 16px}.link{background:none;color:var(--ac)}
+</style></head><body><main id="m">Loading…</main>
+<script src="config.js"></script>
+<script type="module">
+const V='https://www.gstatic.com/firebasejs/13.4.0/firebase-';
 const $=i=>document.getElementById(i),m=$('m'),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const save=()=>{try{localStorage.setItem('hisaab',JSON.stringify(S))}catch(e){saved=false;alert('Could not save on this phone.')}};
-const P=v=>Math.round((parseFloat(v)||0)*100),F=(v,c)=>E(c)+(Math.abs(v)/100).toLocaleString('en-IN',{maximumFractionDigits:2});
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function bal(g){const b={};g.m.forEach(n=>b[n]=0);g.e.forEach(x=>{for(const n in x.paid)b[n]+=x.paid[n];for(const n in x.owe)b[n]-=x.owe[n]});return b}
-function debts(g){const d=[],c=[],o=[],b=bal(g);for(const n in b){if(b[n]<0)d.push([n,-b[n]]);if(b[n]>0)c.push([n,b[n]])}
- for(let i=0,j=0;i<d.length&&j<c.length;){const v=Math.min(d[i][1],c[j][1]);o.push([d[i][0],c[j][0],v]);d[i][1]-=v;c[j][1]-=v;if(!d[i][1])i++;if(!c[j][1])j++}return o}
-const clean=a=>[...new Set(a.map(s=>s.trim()).filter(s=>s&&!(s in {})))];
-const go=h=>location.replace('#'+h);
-function twice(b,fn){if(b.dataset.ok)fn();else{b.dataset.ok=1;b.textContent='Tap again to delete'}}
-function render(){
- const [v,a,b]=location.hash.slice(1).split('/'),g=S.g.find(x=>x.id===a);
- if(v==='g'&&g)return group(g);
- if(v==='e'&&g)return expense(g,g.e.find(x=>x.id===b));
- if(v==='new'){m.innerHTML=`<a href="#">‹ Back</a><h1>New group</h1><label>Your name<input id="me" value="${S.me==='You'?'':E(S.me)}"></label><label>Group name<input id="gn" placeholder="Goa trip"></label><label>Friends (use commas)<input id="gm" placeholder="Ravi, Asha"></label><button id="ok">Create group</button>`;
-  $('ok').onclick=()=>{const me=$('me').value.trim()||'You',name=$('gn').value.trim(),ms=clean([me,...$('gm').value.split(',')]);if(!name||ms.length<2)return alert('Enter a group name and at least one friend.');S.me=me;const n={id:uid(),name,cur:S.cur,me,m:ms,e:[]};S.g.push(n);save();go('g/'+n.id)};return}
- if(v==='backup'){m.innerHTML=`<a href="#">‹ Back</a><h1>Backup</h1><button id="ex">Download backup</button><h2>Restore a backup</h2><small>This replaces everything on this phone.</small><input type="file" id="im" accept=".json">`;
-  $('ex').onclick=()=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));l.download='hisaab-backup.json';l.click()};
-  $('im').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.g))throw 0;S=d;save();go('')}catch(x){alert('That is not a Hisaab backup.')}};return}
- m.innerHTML=`<h1>Hisaab</h1>${saved?'':'<p class="neg">This viewer cannot save data.</p>'}`+S.g.map(g=>{const n=bal(g)[g.me]||0;return `<a class="row" href="#g/${g.id}"><b>${E(g.name)}</b><span class="${n<0?'neg':'pos'}">${n?(n>0?'you get ':'you owe ')+F(n,g.cur):'settled'}</span></a>`}).join('')+
- `${S.g.length?'':'<p>Make a group for your trip, flat or friends.</p>'}<a class="btn" href="#new">New group</a><a class="btn link" href="#backup">Backup</a>`;
+const F=v=>'₹'+(Math.abs(v)/100).toLocaleString('en-IN',{maximumFractionDigits:2}),P=v=>Math.round((parseFloat(v)||0)*100);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),go=h=>location.replace('#'+h);
+async function start(){
+ if(!firebaseConfig.apiKey||firebaseConfig.apiKey==='PASTE_HERE'){m.innerHTML='<h1>Almost there</h1><p>Paste your Firebase settings into config.js to turn on sign-in.</p>';return}
+ const [{initializeApp},A,D]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
+ const app=initializeApp(firebaseConfig),auth=A.getAuth(app),db=D.initializeFirestore(app,{localCache:D.persistentLocalCache()});
+ let user,groups=[],stop,ready=false;
+ const fail=e=>alert('Could not save: '+(e.code||e.message));
+ const change=(g,data)=>D.updateDoc(D.doc(db,'groups',g.id),data).catch(fail);
+ const bal=g=>{const b={};for(const i in g.p)b[i]=0;for(const x of Object.values(g.e||{})){for(const i in x.paid)b[i]+=x.paid[i];for(const i in x.owe)b[i]-=x.owe[i]}return b};
+ const debts=g=>{const d=[],c=[],o=[];for(const [i,v] of Object.entries(bal(g))){if(v<0)d.push([i,-v]);if(v>0)c.push([i,v])}
+  for(let i=0,j=0;i<d.length&&j<c.length;){const v=Math.min(d[i][1],c[j][1]);o.push([d[i][0],c[j][0],v]);d[i][1]-=v;c[j][1]-=v;if(!d[i][1])i++;if(!c[j][1])j++}return o};
+ const mine=g=>Object.keys(g.p).find(i=>g.p[i].m===user.email);
+ const name=(g,i)=>E(g.p[i]?.n||'?');
+ function render(){
+  if(!user){m.innerHTML='<h1>Hisaab</h1><p>Split bills with friends. Everyone sees the same numbers.</p><button id="in">Continue with Google</button>';$('in').onclick=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>alert('Sign-in failed: '+e.code));return}
+  const [v,a,b]=location.hash.slice(1).split('/'),g=groups.find(x=>x.id===a);
+  if(v==='g'&&g)return group(g);
+  if(v==='e'&&g)return expense(g,b);
+  if(!ready){m.textContent='Loading…';return}
+  m.innerHTML='<h1>Your groups</h1>'+groups.map(g=>{const n=bal(g)[mine(g)]||0;return `<a class="row" href="#g/${E(g.id)}"><b>${E(g.name)}</b><span class="${n<0?'neg':'pos'}">${n?(n>0?'you get ':'you owe ')+F(n):'settled'}</span></a>`}).join('')+
+  `<h2>New group</h2><input id="gn" placeholder="Group name"><button id="ng">Create group</button><button class="link" id="out">Sign out (${E(user.email)})</button>`;
+  $('ng').onclick=()=>{const n=$('gn').value.trim();if(!n)return;const id=uid();D.setDoc(D.doc(db,'groups',id),{name:n,owner:user.uid,emails:[user.email],p:{[uid()]:{n:user.displayName||'Me',m:user.email}},e:{}}).catch(fail);go('g/'+id)};
+  $('out').onclick=()=>A.signOut(auth);
+ }
+ function group(g){
+  const d=debts(g);
+  m.innerHTML=`<a href="#">‹ Groups</a><h1>${E(g.name)}</h1><a class="btn" href="#e/${E(g.id)}">Add expense</a>`+
+  d.map(([a,b,v],i)=>`<div class="row"><span>${name(g,a)} pays ${name(g,b)}<small>${F(v)}</small></span><button class="small" data-i="${i}">Paid</button></div>`).join('')+
+  `<h2>Expenses</h2>`+(Object.entries(g.e||{}).sort((a,b)=>b[1].at-a[1].at).map(([id,x])=>`<a class="row" href="#e/${E(g.id)}/${E(id)}"><span>${E(x.desc)}<small>${Object.keys(x.paid).map(i=>name(g,i)).join(', ')} paid</small></span><b>${F(x.amt)}</b></a>`).join('')||'<p>No expenses yet.</p>')+
+  `<h2>Friends: ${Object.keys(g.p).map(i=>name(g,i)).join(', ')}</h2><input id="fn" placeholder="Friend’s name"><input id="fm" type="email" placeholder="Their Gmail (to share the group)"><button class="link" id="af">Add friend</button><button class="link" id="inv">Send app link</button>`;
+  m.querySelectorAll('[data-i]').forEach(el=>el.onclick=()=>{const [a,b,v]=d[el.dataset.i];if(confirm('Mark '+F(v)+' as paid?'))change(g,{['e.'+uid()]:{desc:'Payment',amt:v,at:Date.now(),paid:{[a]:v},owe:{[b]:v},pay:true}})});
+  $('af').onclick=()=>{const n=$('fn').value.trim(),e=$('fm').value.trim().toLowerCase();if(!n)return alert('Enter a name.');if(e&&g.emails.includes(e))return alert('That Gmail is already in the group.');const data={['p.'+uid()]:{n,m:e}};if(e)data.emails=D.arrayUnion(e);document.activeElement.blur();change(g,data)};
+  $('inv').onclick=()=>{const url=location.origin+location.pathname,text='Join me on Hisaab. Sign in with the Gmail I added: '+url;if(navigator.share)navigator.share({text}).catch(()=>{});else prompt('Copy this link',url)};
+ }
+ function expense(g,id){
+  const old=g.e?.[id],ids=Object.keys(g.p),back=()=>go('g/'+g.id),del=old?'<button class="link" id="rm">Delete</button>':'';
+  const wire=()=>{if(old)$('rm').onclick=()=>{if(confirm('Delete this?')){change(g,{['e.'+id]:D.deleteField()});back()}}};
+  if(old?.pay){m.innerHTML=`<a href="#g/${E(g.id)}">‹ Back</a><h1>Payment ${F(old.amt)}</h1>${del}`;return wire()}
+  const payer=old?Object.keys(old.paid)[0]:mine(g),vals=old?Object.values(old.owe):[],uneq=old&&Math.max(...vals)-Math.min(...vals)>1;
+  m.innerHTML=`<a href="#g/${E(g.id)}">‹ Back</a><h1>${old?'Edit':'Add'} expense</h1><input id="d" placeholder="What was it?" value="${E(old?.desc)}"><input id="a" type="number" inputmode="decimal" placeholder="Amount ₹" value="${old?old.amt/100:''}">
+  <small>Paid by</small><select id="p">${ids.map(i=>`<option value="${E(i)}"${i===payer?' selected':''}>${name(g,i)}</option>`).join('')}</select>
+  <small>Split</small><select id="s"><option value="eq">Equally</option><option value="ex"${uneq?' selected':''}>Different amounts</option></select><div id="sp"></div><button id="ok">Save</button>${del}`;
+  const sp=()=>{const eq=$('s').value==='eq';$('sp').innerHTML=ids.map(i=>`<label class="row">${name(g,i)}<input ${eq?`type="checkbox"${!old||old.owe[i]?' checked':''}`:`type="number" inputmode="decimal" placeholder="0" value="${old?.owe[i]/100||''}"`}></label>`).join('')};
+  $('s').onchange=sp;sp();wire();
+  $('ok').onclick=()=>{const desc=$('d').value.trim(),amt=P($('a').value),els=[...$('sp').querySelectorAll('input')],owe={};
+   if(!desc||amt<=0)return alert('Enter what it was and the amount.');
+   if($('s').value==='eq'){const who=ids.filter((_,k)=>els[k].checked);if(!who.length)return alert('Tick at least one person.');const each=Math.floor(amt/who.length);who.forEach((i,k)=>owe[i]=each+(k<amt-each*who.length?1:0))}
+   else{let s=0;for(let k=0;k<ids.length;k++){const v=P(els[k].value);if(v<0)return alert('Amounts cannot be negative.');if(v){owe[ids[k]]=v;s+=v}}if(s!==amt)return alert('The amounts must add up to the total.')}
+   change(g,{['e.'+(old?id:uid())]:{desc,amt,at:old?old.at:Date.now(),paid:{[$('p').value]:amt},owe}});back()};
+ }
+ A.onAuthStateChanged(auth,u=>{user=u;stop?.();groups=[];ready=false;
+  if(u)stop=D.onSnapshot(D.query(D.collection(db,'groups'),D.where('emails','array-contains',u.email)),s=>{groups=s.docs.map(d=>({id:d.id,...d.data()}));ready=true;if(!location.hash.startsWith('#e/')&&document.activeElement?.tagName!=='INPUT')render()},fail);
+  render()});
+ onhashchange=()=>{render();scrollTo(0,0)};
 }
-function group(g){
- const d=debts(g);
- m.innerHTML=`<a href="#">‹ Back</a><h1>${E(g.name)}</h1><a class="btn" href="#e/${g.id}">Add expense</a><h2>Who pays whom</h2>`+
- (d.map(([a,b,v],i)=>`<div class="row"><span>${E(a)} pays ${E(b)}<b class="neg" style="display:block">${F(v,g.cur)}</b></span><button class="small" data-i="${i}">Paid</button></div>`).join('')||'<p class="pos">All settled.</p>')+
- `<h2>Expenses</h2>`+([...g.e].reverse().map(x=>`<a class="row" href="#e/${g.id}/${x.id}"><span>${E(x.desc)}<small>${E(Object.keys(x.paid).join(', '))} paid</small></span><b>${F(x.amt,g.cur)}</b></a>`).join('')||'<p>No expenses yet.</p>')+
- `<h2>Add a friend</h2><input id="nm" placeholder="Name"><button class="link" id="am">Add to group</button><button class="link" id="del">Delete group</button>`;
- m.querySelectorAll('[data-i]').forEach(el=>el.onclick=()=>{const [a,b,v]=d[el.dataset.i];if(!confirm(`Did ${a} pay ${b} ${F(v,g.cur)}?`))return;g.e.push({id:uid(),desc:`${a} paid ${b}`,amt:v,date:new Date().toISOString().slice(0,10),paid:{[a]:v},owe:{[b]:v},pay:true});save();render()});
- $('am').onclick=()=>{const n=clean([$('nm').value])[0];if(n&&!g.m.includes(n)){g.m.push(n);save();render()}};
- $('del').onclick=e=>twice(e.target,()=>{S.g=S.g.filter(x=>x!==g);save();go('')});
-}
-function expense(g,old){
- const back=()=>go('g/'+g.id),del=()=>{if(old)$('rm').onclick=e=>twice(e.target,()=>{g.e.splice(g.e.indexOf(old),1);save();back()})};
- const rm=old?'<button class="link" id="rm">Delete</button>':'';
- if(old&&old.pay){m.innerHTML=`<a href="#g/${g.id}">‹ Back</a><h1>Payment</h1><p>${E(old.desc)}: ${F(old.amt,g.cur)}</p>${rm}`;return del()}
- const payers=old?Object.keys(old.paid):[g.me],many=payers.length>1,uneq=old&&old.mode!=='equal';
- m.innerHTML=`<a href="#g/${g.id}">‹ Back</a><h1>${old?'Edit':'Add'} expense</h1><label>What was it?<input id="d" placeholder="Dinner" value="${E(old?.desc)}"></label><label>Amount (${E(g.cur)})<input id="a" type="number" inputmode="decimal" value="${old?old.amt/100:''}"></label>
- <label>Who paid?<select id="p">${(many?['Several people']:[]).concat(g.m).map(n=>`<option${n===payers[0]&&!many?' selected':''}>${E(n)}</option>`).join('')}</select></label>
- <label>Split<select id="s"><option value="equal">Equally</option><option value="exact"${uneq?' selected':''}>Different amounts</option></select></label><div id="sp"></div><button id="ok">Save</button>${rm}`;
- const sp=()=>{const eq=$('s').value==='equal';$('sp').innerHTML=g.m.map(n=>`<label class="row">${E(n)}<input ${eq?`type="checkbox"${!old||old.owe[n]?' checked':''}`:`type="number" inputmode="decimal" value="${old?.owe[n]/100||''}"`}></label>`).join('')};
- $('s').onchange=sp;sp();del();
- $('ok').onclick=()=>{
-  const desc=$('d').value.trim(),amt=P($('a').value),mode=$('s').value,els=[...$('sp').querySelectorAll('input')],owe={};
-  if(!desc||amt<=0)return alert('Enter what it was and the amount.');
-  if(mode==='equal'){const who=g.m.filter((n,i)=>els[i].checked);if(!who.length)return alert('Tick at least one person.');const each=Math.floor(amt/who.length);who.forEach((n,i)=>owe[n]=each+(i<amt-each*who.length?1:0))}
-  else{let s=0;els.forEach((el,i)=>{const v=P(el.value);if(v<0)s=NaN;if(v){owe[g.m[i]]=v;s+=v}});if(s!==amt)return alert('The amounts must add up to the total.')}
-  let paid={[$('p').value]:amt};
-  if(many&&$('p').selectedIndex===0){if(amt!==old.amt)return alert('Choose who paid the new amount.');paid=old.paid}
-  const x={id:old?old.id:uid(),desc,amt,date:old?old.date:new Date().toISOString().slice(0,10),mode,paid,owe};
-  if(old)g.e[g.e.indexOf(old)]=x;else g.e.push(x);save();back()};
-}
-onhashchange=()=>{render();scrollTo(0,0)};render();
+start().catch(e=>m.textContent='Could not load. Connect to the internet and reopen. '+e.message);
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 </script></body></html>
