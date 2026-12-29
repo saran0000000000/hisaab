@@ -4,7 +4,7 @@
 :root{color-scheme:light;--bg:#fafafa;--card:#fff;--fg:#111;--mut:#767676;--line:#e8e8e8;--neg:#a8432a}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0c0c;--card:#161616;--fg:#f2f2f2;--mut:#949494;--line:#292929;--neg:#e58a6f}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(80px + env(safe-area-inset-bottom))}
-main{max-width:440px;margin:auto;padding:24px}h1{text-align:center;font-size:24px;margin:8px 0 24px}h2{text-align:center;font-size:14px;font-weight:500;color:var(--mut);margin:32px 0 12px}a{color:inherit;text-decoration:none}
+main{max-width:440px;margin:auto;padding:24px 24px 80px}h1{text-align:center;font-size:24px;margin:8px 0 24px}h2{text-align:center;font-size:14px;font-weight:500;color:var(--mut);margin:32px 0 12px}a{color:inherit;text-decoration:none}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:8px;min-height:64px}
 small{display:block;color:var(--mut);font-size:13px}.neg{color:var(--neg)}.c{text-align:center}
 input,select{width:100%;height:50px;font:inherit;padding:0 16px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg)}
@@ -12,7 +12,11 @@ input,select{width:100%;height:50px;font:inherit;padding:0 16px;margin-bottom:8p
 button,.btn{display:flex;justify-content:center;align-items:center;width:100%;height:50px;font:inherit;font-weight:600;border:1px solid var(--fg);border-radius:14px;background:var(--fg);color:var(--bg);margin:8px 0;cursor:pointer}
 .alt{background:none;color:var(--fg);border-color:var(--line)}.sm{width:80px;height:36px;margin:0;flex:none}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bar{height:4px;background:var(--fg);border-radius:2px;margin:4px 0 12px}
-nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav a{text-align:center;padding:18px;color:var(--mut)}nav a.on{color:var(--fg);font-weight:700}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav a{text-align:center;padding:18px;color:var(--mut)}nav a.on{color:var(--fg);font-weight:700}
+.ic{font-size:22px;width:40px;height:40px;border-radius:12px;background:var(--bg);display:grid;place-items:center;flex:none}
+.l{display:flex;align-items:center;gap:12px;min-width:0}.rt{text-align:right;flex:none}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 16px}.tabs button{height:40px;margin:0}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));width:200px;border-radius:25px}
 </style></head><body><main id="m" class="c">Loading…</main><nav id="n" hidden></nav>
 <script src="config.js"></script>
 <script type="module">
@@ -22,11 +26,12 @@ const F=v=>'₹'+(Math.abs(v)/100).toLocaleString('en-IN',{maximumFractionDigits
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),go=h=>location.replace('#'+h);
 const day=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const CATS=['Food','Groceries','Rent','Bills','Travel','Stay','Shopping','Fun','Health','Other'];
+const ICON={Food:'🍽️',Groceries:'🛒',Rent:'🏠',Bills:'💡',Travel:'🚕',Stay:'🛏️',Shopping:'🛍️',Fun:'🎉',Health:'💊',Other:'🧾'};
 function share(t,w){const s=w.reduce((a,b)=>a+b,0),o=w.map(x=>Math.floor(t*x/s));let r=t-o.reduce((a,b)=>a+b,0);for(let i=0;r>0;i=(i+1)%w.length)if(w[i]){o[i]++;r--}return o}
 async function start(){
  const [{initializeApp},A,D]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
  const app=initializeApp(firebaseConfig),auth=A.getAuth(app),db=D.initializeFirestore(app,{localCache:D.persistentLocalCache()});
- let user,groups=[],stop,ready=false;
+ let user,groups=[],stop,ready=false,tab='Expenses';
  const fail=e=>alert('Could not save: '+(e.code||e.message));
  const change=(g,data)=>D.updateDoc(D.doc(db,'groups',g.id),data).catch(fail);
  const list=g=>Object.entries(g.e||{}).sort((a,b)=>b[1].at-a[1].at);
@@ -36,11 +41,13 @@ async function start(){
  const mine=g=>Object.keys(g.p).find(i=>g.p[i].m===user.email);
  const name=(g,i)=>E(g.p[i]?.n||'?');
  const net=n=>n?`<span class="${n<0?'neg':''}">${n>0?'you get':'you owe'} <b>${F(n)}</b></span>`:'<small>settled</small>';
- const item=(g,id,x,sub)=>`<a class="row" href="#e/${E(g.id)}/${E(id)}"><span>${E(x.desc)}<small>${sub}</small></span><b>${F(x.amt)}</b></a>`;
+ const item=(g,id,x,sub)=>{const me=mine(g),n=(x.paid[me]||0)-(x.owe[me]||0),who=Object.keys(x.paid);
+  return `<a class="row" href="#e/${E(g.id)}/${E(id)}"><span class="l"><span class="ic">${x.pay?'💸':ICON[x.cat]||'🧾'}</span><span>${E(x.pay?name0(g,who[0])+' paid '+name0(g,Object.keys(x.owe)[0]):x.desc)}<small>${who.length>1?'Several people':who[0]===me?'You':name(g,who[0])} paid ${F(x.amt)}${sub?' · '+sub:''}</small></span></span>${x.pay?'':`<span class="rt ${n<0?'neg':''}"><small>${n>0?'you lent':n<0?'you borrowed':'not involved'}</small>${n?'<b>'+F(n)+'</b>':''}</span>`}</a>`};
+ const name0=(g,i)=>g.p[i]?.n||'?';
  function render(){
   const [v='',a,b]=location.hash.slice(1).split('/'),g=groups.find(x=>x.id===a);
   $('n').hidden=!user;
-  $('n').innerHTML=[['','Groups'],['friends','Friends'],['activity','Activity']].map(([h,t])=>`<a href="#${h}" class="${v===h?'on':''}">${t}</a>`).join('');
+  $('n').innerHTML=[['','Groups'],['friends','Friends'],['activity','Activity'],['account','Account']].map(([h,t])=>`<a href="#${h}" class="${v===h?'on':''}">${t}</a>`).join('');
   m.className='';
   if(!user){m.innerHTML='<h1>Hisaab</h1><p class="c">Split bills with friends.</p><button id="in">Continue with Google</button>';$('in').onclick=()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>alert('Sign-in failed: '+e.code));return}
   if(v==='g'&&g)return group(g);
@@ -49,23 +56,27 @@ async function start(){
   if(v==='friends'){const f={};groups.forEach(g=>debts(g).forEach(([x,y,n])=>{const me=mine(g);if(x!==me&&y!==me)return;const o=g.p[x===me?y:x],k=o.m||o.n;f[k]??=[o.n,0];f[k][1]+=y===me?n:-n}));
    m.innerHTML='<h1>Friends</h1>'+(Object.values(f).map(([n,t])=>`<div class="row"><b>${E(n)}</b>${net(t)}</div>`).join('')||'<p class="c">You are all settled.</p>');return}
   if(v==='activity'){m.innerHTML='<h1>Activity</h1>'+(groups.flatMap(g=>list(g).map(([id,x])=>({g,id,x}))).sort((a,b)=>b.x.at-a.x.at).slice(0,50).map(({g,id,x})=>item(g,id,x,E(g.name)+', '+day(x.at))).join('')||'<p class="c">Nothing yet.</p>');return}
+  if(v==='account'){const my=groups.map(g=>g.p[mine(g)]).find(p=>p?.u)||groups.map(g=>g.p[mine(g)])[0];
+   m.innerHTML=`<h1>Account</h1><p class="c">${E(user.email)}</p><input id="an" placeholder="Your name" value="${E(my?.n||user.displayName)}"><input id="au" placeholder="Your UPI ID" value="${E(my?.u)}"><button id="as">Save</button><button class="alt" id="out">Sign out</button>`;
+   $('as').onclick=()=>{const n=$('an').value.trim(),u=$('au').value.trim();if(!n)return;groups.forEach(g=>{const i=mine(g);change(g,{[`p.${i}.n`]:n,[`p.${i}.u`]:u})});alert('Saved')};
+   $('out').onclick=()=>A.signOut(auth);return}
   const total=groups.reduce((s,g)=>s+(bal(g)[mine(g)]||0),0);
   m.innerHTML=`<h1>Hisaab</h1><p class="c">${net(total)}</p>`+groups.map(g=>`<a class="row" href="#g/${E(g.id)}"><b>${E(g.name)}</b>${net(bal(g)[mine(g)]||0)}</a>`).join('')+
-  `<h2>New group</h2><input id="gn" placeholder="Group name"><button id="ng">Create group</button><button class="alt" id="out">Sign out</button>`;
-  $('ng').onclick=()=>{const n=$('gn').value.trim();if(!n)return;const id=uid();D.setDoc(D.doc(db,'groups',id),{name:n,owner:user.uid,emails:[user.email],p:{[uid()]:{n:user.displayName||'Me',m:user.email}},e:{}}).catch(fail);go('g/'+id)};
-  $('out').onclick=()=>A.signOut(auth);
+  `<h2>New group</h2><input id="gn" placeholder="Group name"><button id="ng">Create group</button>`;
+  $('ng').onclick=()=>{const n=$('gn').value.trim();if(!n)return;const id=uid();D.setDoc(D.doc(db,'groups',id),{name:n,owner:user.uid,emails:[user.email],p:{[uid()]:groups.map(g=>g.p[mine(g)])[0]||{n:user.displayName||'Me',m:user.email}},e:{}}).catch(fail);go('g/'+id)};
  }
  function group(g){
   const d=debts(g),me=mine(g),cats={};list(g).forEach(([,x])=>{if(!x.pay)cats[x.cat||'Other']=(cats[x.cat||'Other']||0)+x.amt});
   const total=Object.values(cats).reduce((a,b)=>a+b,0);
-  m.innerHTML=`<h1>${E(g.name)}</h1><a class="btn" href="#e/${E(g.id)}">Add expense</a><h2>Balances</h2>`+
+  m.innerHTML=`<h1>${E(g.name)}</h1><p class="c">${net(bal(g)[me]||0)}</p><div class="tabs">${['Expenses','Balances','Settings'].map(t=>`<button class="alt" data-tab="${t}">${t}</button>`).join('')}</div><section data-s="Balances">`+
   (d.map(([a,b,v],i)=>{const u=g.p[b]?.u;return `<div class="row"><span>${name(g,a)} pays ${name(g,b)}<small>${F(v)}${u&&a===me?` · <a href="upi://pay?pa=${encodeURIComponent(u)}&pn=${encodeURIComponent(g.p[b].n)}&am=${(v/100).toFixed(2)}&cu=INR"><u>Pay by UPI</u></a>`:''}</small></span><button class="sm" data-i="${i}">Paid</button></div>`}).join('')||'<p class="c">All settled.</p>')+
-  `<h2>Expenses</h2><input id="q" placeholder="Search"><div id="l"></div>`+
   (total?`<h2>Spending ${F(total)}</h2>`+Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<small>${E(k)} ${F(v)}</small><div class="bar" style="width:${v/total*100}%"></div>`).join(''):'')+
-  `<h2>Friends</h2>`+Object.entries(g.p).map(([i,p])=>`<div class="row"><span>${E(p.n)}<small>${E(p.u||p.m||'No Gmail')}</small></span><span style="display:flex;gap:6px"><button class="sm alt" data-u="${E(i)}">UPI</button>${i===me?'':`<button class="sm alt" data-r="${E(i)}">Remove</button>`}</span></div>`).join('')+
+  `</section><section data-s="Expenses"><input id="q" placeholder="Search expenses"><div id="l"></div><a class="btn fab" href="#e/${E(g.id)}">+ Add expense</a></section><section data-s="Settings"><h2>Friends</h2>`+Object.entries(g.p).map(([i,p])=>`<div class="row"><span>${E(p.n)}<small>${E(p.u||p.m||'No Gmail')}</small></span><span style="display:flex;gap:6px"><button class="sm alt" data-u="${E(i)}">UPI</button>${i===me?'':`<button class="sm alt" data-r="${E(i)}">Remove</button>`}</span></div>`).join('')+
   `<input id="fn" placeholder="Friend’s name"><input id="fm" type="email" placeholder="Their Gmail"><div class="two"><button id="af">Add friend</button><button class="alt" id="inv">Send link</button></div>
-  <h2>Group</h2><input id="rn" value="${E(g.name)}"><div class="two"><button class="alt" id="ren">Rename</button><button class="alt" id="csv">Export CSV</button></div>${g.owner===user.uid?'<button class="alt neg" id="del">Delete group</button>':''}`;
-  const draw=()=>{const q=$('q').value.toLowerCase();$('l').innerHTML=list(g).filter(([,x])=>(x.desc+' '+(x.cat||'')).toLowerCase().includes(q)).map(([id,x])=>item(g,id,x,Object.keys(x.paid).map(i=>name(g,i)).join(', ')+' paid, '+day(x.at))).join('')||'<p class="c">No expenses.</p>'};
+  <h2>Group</h2><input id="rn" value="${E(g.name)}"><div class="two"><button class="alt" id="ren">Rename</button><button class="alt" id="csv">Export CSV</button></div>${g.owner===user.uid?'<button class="alt neg" id="del">Delete group</button>':''}</section>`;
+  const show=()=>{m.querySelectorAll('[data-s]').forEach(el=>el.hidden=el.dataset.s!==tab);m.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('alt',el.dataset.tab!==tab))};
+  show();m.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>{tab=el.dataset.tab;show()});
+  const draw=()=>{const q=$('q').value.toLowerCase();let last='';$('l').innerHTML=list(g).filter(([,x])=>(x.desc+' '+(x.cat||'')+' '+(x.note||'')).toLowerCase().includes(q)).map(([id,x])=>{const mo=new Date(x.at).toLocaleString('en-IN',{month:'long',year:'numeric'}),h=mo===last?'':`<h2>${mo}</h2>`;last=mo;return h+item(g,id,x,new Date(x.at).getDate()+' '+mo.slice(0,3))}).join('')||'<p class="c">No expenses yet.</p>'};
   draw();$('q').oninput=draw;
   const each=(s,f)=>m.querySelectorAll(s).forEach(el=>el.onclick=()=>f(el.dataset));
   each('[data-i]',({i})=>{const [a,b,v]=d[i],r=prompt('Amount paid (₹)',v/100),n=P(r);if(n>0)change(g,{['e.'+uid()]:{desc:'Payment',amt:n,at:Date.now(),paid:{[a]:n},owe:{[b]:n},pay:true}})});
@@ -88,7 +99,7 @@ async function start(){
   <div class="two"><select id="c">${opts(CATS.map(c=>[c,c]),old?.cat||'Food')}</select><input id="dt" type="date" value="${day(old?.at||Date.now())}"></div>
   <h2>Paid by</h2><select id="p">${opts([...ids.map(i=>[i,name(g,i)]),['*','Several people']],many?'*':payer)}</select><div id="pm"></div>
   <h2>Split</h2><select id="s">${opts([['equal','Equally'],['exact','Exact amounts'],['percent','Percentages'],['shares','Shares']],mode)}</select><div id="sp"></div>
-  <button id="ok">Save</button>${del}<a class="btn alt" href="#g/${E(g.id)}">Cancel</a>`;
+  <input id="nt" placeholder="Note (optional)" value="${E(old?.note)}"><button id="ok">Save</button>${del}<a class="btn alt" href="#g/${E(g.id)}">Cancel</a>`;
   const rows=(k,attr)=>ids.map(i=>`<label class="row">${name(g,i)}<input data-${k}="${E(i)}" ${attr(i)}></label>`).join('');
   const num=v=>`type="number" inputmode="decimal" placeholder="0" value="${E(v)}"`;
   const pm=()=>$('pm').innerHTML=$('p').value==='*'?rows('paid',i=>num(old?.paid[i]/100||'')):'';
@@ -104,7 +115,7 @@ async function start(){
    if(s==='percent'&&Math.abs(sum-100)>.01)return alert('Percentages must add up to 100.');
    share(amt,w).forEach((v,k)=>{if(v)owe[ids[k]]=v});
    const at=old&&day(old.at)===$('dt').value?old.at:new Date(($('dt').value||day(Date.now()))+'T12:00').getTime();
-   change(g,{['e.'+(old?id:uid())]:{desc,amt,at,cat:$('c').value,paid,owe,mode:s,raw}});back()};
+   change(g,{['e.'+(old?id:uid())]:{desc,amt,at,cat:$('c').value,paid,owe,mode:s,raw,note:$('nt').value.trim()}});back()};
  }
  A.onAuthStateChanged(auth,u=>{user=u;stop?.();groups=[];ready=false;
   if(u)stop=D.onSnapshot(D.query(D.collection(db,'groups'),D.where('emails','array-contains',u.email)),s=>{groups=s.docs.map(d=>({id:d.id,...d.data()}));ready=true;if(!location.hash.startsWith('#e/')&&document.activeElement?.tagName!=='INPUT')render()},fail);
